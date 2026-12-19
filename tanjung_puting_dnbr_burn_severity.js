@@ -549,9 +549,17 @@ Export.table.toDrive({collection: monthlyFireStats, description: 'Monthly_VIIRS_
   folder: 'GEE_TanjungPuting', fileFormat: 'CSV'});
 Export.table.toDrive({collection: sens, description: 'Threshold_Sensitivity',
   folder: 'GEE_TanjungPuting', fileFormat: 'CSV'});
-  Export.table.toDrive({
-  collection: finalBoundary.select(['NAME']),
-  description: 'Park_Boundary',
+  // Keep only the polygon parts of the park geometry
+var polyParts = parkGeometry.geometries().map(function(g) {
+  g = ee.Geometry(g);
+  return ee.Algorithms.If(g.type().equals('Polygon'), g.coordinates(), null);
+}).removeAll([null]);
+
+var parkPoly = ee.Feature(ee.Geometry.MultiPolygon(polyParts), {NAME: 'Tanjung Puting National Park'});
+
+Export.table.toDrive({
+  collection: ee.FeatureCollection([parkPoly]),
+  description: 'Park_Boundary_Polygon',
   folder: 'GEE_TanjungPuting',
   fileFormat: 'SHP'
 });
